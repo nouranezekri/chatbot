@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevOps Chatbot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>🤖 DevOps Chatbot</h1>
+            <button id="reset-btn" onclick="resetChat()">🔄 Réinitialiser</button>
+        </div>
+
+        <div class="chat-box" id="chat-box">
+            <div class="message bot-message">
+                Bonjour ! Je suis votre assistant technique. Je peux vous aider avec : <ul><li>💻 pc qui ne demarre pas </li> <li>🌐 problemes Internet / réseau </li> <li>🖥️ problemes d'ecran / affichage </li> <br>etc ..</ul> 
+            </div>
+        </div>
+
+        <div class="input-area">
+            <input 
+                type="text" 
+                id="user-input" 
+                placeholder="Écris ton message..." 
+                onkeypress="handleKey(event)"
+            />
+            <button onclick="sendMessage()">Envoyer</button>
+        </div>
+    </div>
+
+    <script>
+        async function sendMessage() {
+            const input = document.getElementById("user-input");
+            const message = input.value.trim();
+            if (!message) return;
+
+            appendMessage(message, "user");
+            input.value = "";
+
+            const typingDiv = appendMessage("...", "bot typing");
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message })
+                });
+                const data = await response.json();
+                typingDiv.remove();
+                appendMessage(data.reply, "bot");
+            } catch (err) {
+                typingDiv.remove();
+                appendMessage("Erreur de connexion ❌", "bot");
+            }
+        }
+
+        function appendMessage(text, type) {
+            const chatBox = document.getElementById("chat-box");
+            const div = document.createElement("div");
+            div.className = `message ${type}-message`;
+            div.textContent = text;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return div;
+        }
+
+        function handleKey(event) {
+            if (event.key === "Enter") sendMessage();
+        }
+
+        async function resetChat() {
+            await fetch("/reset", { method: "POST" });
+            const chatBox = document.getElementById("chat-box");
+            chatBox.innerHTML = `<div class="message bot-message">Conversation réinitialisée. Comment puis-je t'aider ? 🚀</div>`;
+        }
+    </script>
+</body>
+</html>
